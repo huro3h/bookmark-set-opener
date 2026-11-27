@@ -7,7 +7,7 @@ import { canPickFolder, exportToFile, loadExportDir, loadFileName, saveFileName 
 const $ = (id) => document.getElementById(id);
 
 let tree = [];
-let sets = []; // 照合済み(項目に bookmarkId 付き)
+let sets = [];
 let slots = [];
 
 async function load() {
@@ -15,9 +15,7 @@ async function load() {
   [sets, { slots }] = await Promise.all([loadSets(tree), getSettings()]);
 }
 
-// simple_memo と同じ lucide 系の線画
 const EDIT_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
-// 複製は smart-keysmith と同じ lucide の copy-plus(重なった四角だけだとクリップボードへのコピーに見える)
 const DUP_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="15" x2="15" y1="12" y2="18"/><line x1="12" x2="18" y1="15" y2="15"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
 const DELETE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>`;
 
@@ -37,8 +35,6 @@ function showMessage(text, isError = false) {
   $("message").classList.toggle("error", isError);
 }
 
-// ---- メイン画面 ----
-
 async function renderMain() {
   $("sets").replaceChildren(
     ...sets.map((set) => {
@@ -48,7 +44,6 @@ async function renderMain() {
 
       const text = document.createElement("div");
       text.className = "set-text";
-      // 名前は押すとその場で入力欄に変わる(編集画面を開かずに名前だけ変えられるように)
       const name = document.createElement("button");
       name.type = "button";
       name.className = "set-name";
@@ -67,7 +62,6 @@ async function renderMain() {
       }
       text.append(name, meta);
 
-      // 切り替えた時点で保存する(編集画面を開かずに変えられるよう一覧に置いている)
       const bg = document.createElement("label");
       bg.className = "bg-toggle";
       bg.title = "開いたタブに切り替えず、今見ているタブのままにする";
@@ -115,7 +109,6 @@ async function renderSlots() {
       folderGroup.label = "フォルダ";
       for (const f of folders) {
         const option = new Option(`${"　".repeat(f.depth)}${f.title} (${f.count})`, targetKey({ type: "folder", id: f.id }));
-        // 直下にブックマークがないフォルダは開いても何も起きないので選ばせない
         option.disabled = f.count === 0;
         folderGroup.append(option);
       }
@@ -123,7 +116,6 @@ async function renderSlots() {
 
       const key = targetKey(target);
       if (key && ![...select.options].some((o) => o.value === key)) {
-        // 割り当て後にセットやフォルダが削除された
         select.add(new Option("(見つかりません)", key), 1);
         select.classList.add("missing");
       }
@@ -148,16 +140,12 @@ async function renderSlots() {
   );
 }
 
-// セット一覧はハンドルをドラッグして並べ替える(ポップアップでの表示順)
 enableDragReorder($("sets"), async (keys) => {
   sets = keys.map((id) => sets.find((s) => s.id === id));
   await storeSets(sets);
   await renderMain();
 });
 
-// Enter かフォーカスが外れたら保存、Esc で取り消す。空や変わっていないときは元の名前に戻すだけ。
-// 一覧ごと描き直すと、別の行の名前を押してフォーカスが外れたときにその押した先が消えるので、この行だけ戻す。
-// 名前はスロットの選択肢にも出るので、そちらは描き直す。
 function renameInPlace(set, nameEl) {
   const input = document.createElement("input");
   input.type = "text";
@@ -183,17 +171,15 @@ function renameInPlace(set, nameEl) {
     }
   };
   input.addEventListener("keydown", (ev) => {
-    if (ev.isComposing) return; // 変換の確定の Enter・取り消しの Esc では終わらせない
+    if (ev.isComposing) return;
     if (ev.key !== "Enter" && ev.key !== "Escape") return;
-    ev.preventDefault(); // 止めないと、フォーカスを戻した名前のボタンがこの Enter で押されてまた入力欄になる
+    ev.preventDefault();
     finish(ev.key === "Enter");
-    nameEl.focus(); // キーで終えたときは名前のボタンにフォーカスを戻す
+    nameEl.focus();
   });
   input.addEventListener("blur", () => finish(true));
 }
 
-// 1クリックで消し、トーストの「元に戻す」で戻せるようにする(確認の二度押しはしない)
-// 元のすぐ下に「〜 のコピー」として足す。中身と「バックグラウンドで開く」は引き継ぎ、スロットの割り当ては引き継がない。
 async function duplicateSet(id) {
   const index = sets.findIndex((s) => s.id === id);
   const set = sets[index];
@@ -209,7 +195,6 @@ async function deleteSet(id) {
   const set = sets[index];
   sets = sets.filter((s) => s.id !== id);
   await storeSets(sets);
-  // このセットを割り当てていたスロットは空にする(元に戻すときに割り当て直す)
   const slotIndexes = slots.flatMap((t, i) => (t?.type === "set" && t.id === id ? [i] : []));
   if (slotIndexes.length) {
     slots = slots.map((t, i) => (slotIndexes.includes(i) ? null : t));
@@ -223,7 +208,6 @@ async function restoreSet(set, index, slotIndexes) {
   if (sets.some((s) => s.id === set.id)) return;
   sets.splice(Math.min(index, sets.length), 0, set);
   await storeSets(sets);
-  // 削除したあとにほかのものを割り当てたスロットは、そのままにする
   const reassign = slotIndexes.filter((i) => slots[i] === null);
   if (reassign.length) {
     slots = slots.map((t, i) => (reassign.includes(i) ? { type: "set", id: set.id } : t));
@@ -232,9 +216,6 @@ async function restoreSet(set, index, slotIndexes) {
   await renderMain();
 }
 
-// ---- トースト ----
-// 画面下の中央に数秒出す。action を渡すとボタンを付ける(押すとトーストを閉じて実行)。
-// マウスを乗せている間は消えない。新しいトーストは前のものを置き換える(前の「元に戻す」はできなくなる)。
 const TOAST_MS = 6000;
 let toastTimer = null;
 
@@ -271,8 +252,6 @@ $("toast").addEventListener("mouseleave", () => $("toast").classList.contains("s
 $("newSet").addEventListener("click", () => openEditor(null));
 $("shortcuts").addEventListener("click", () => chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
 
-// 書き出し先は、初回に選んだフォルダの中の、欄で決めたファイル名のファイル(export-file.js)。
-// フォルダは名前しか分からない(フルパスは拡張機能から見えない)
 async function showExportTarget() {
   $("exportFileName").value = await loadFileName();
   if (!canPickFolder) {
@@ -285,7 +264,6 @@ async function showExportTarget() {
 }
 
 async function exportSets({ chooseDir = false } = {}) {
-  // 欄を書き換えたままボタンを押したときも、その名前で書き出す
   try {
     $("exportFileName").value = await saveFileName($("exportFileName").value);
   } catch (e) {
@@ -307,7 +285,6 @@ async function exportSets({ chooseDir = false } = {}) {
   showMessage(`${result.path} に ${sets.length} 個のセットを書き出しました`);
 }
 
-// ファイル名は欄から離れたとき・Enter で覚える。使えない名前なら覚えている名前に戻す
 $("exportFileName").addEventListener("change", async () => {
   try {
     $("exportFileName").value = await saveFileName($("exportFileName").value);
@@ -344,18 +321,11 @@ $("importFile").addEventListener("change", async () => {
   }
 });
 
-// ---- セットの編集 ----
-
-// { id, selected: Set<bookmarkId>, missing: [{ url, title, checked }], order: キーの配列, undo: 状態の配列, redo: 状態の配列 }
-// missing はこの環境のブックマークに見つからない項目。選択中の一覧に出し、× で外す(checked: false)。
-// order は選択中の項目の並び(= 開く順)。キーはブックマークの ID か "missing:<missing の添字>"。
-// 新しく選んだものは末尾に足し、選択中の一覧でドラッグして並べ替える。
 let editing = null;
 
-// tree を引きやすくした索引。フォルダの子孫のブックマーク、フォルダ直下の要素
-let descendantsOf = new Map(); // folderId -> bookmarkId[]
-let childrenOf = new Map(); // folderId | null -> entry[](null は最上位のフォルダ)
-let bookmarkOf = new Map(); // bookmarkId -> entry
+let descendantsOf = new Map();
+let childrenOf = new Map();
+let bookmarkOf = new Map();
 
 function indexHierarchy() {
   descendantsOf = new Map();
@@ -382,7 +352,6 @@ function openEditor(set) {
     id: set?.id ?? null,
     selected: new Set(set?.items.filter((item) => item.bookmarkId).map((item) => item.bookmarkId)),
     missing: (set?.items ?? []).filter((item) => !item.bookmarkId).map((item) => ({ ...item, checked: true })),
-    // 保存してある並びをそのまま使う
     order: (() => {
       let m = 0;
       return (set?.items ?? []).map((item) => item.bookmarkId ?? `missing:${m++}`);
@@ -408,10 +377,6 @@ function closeEditor() {
   $("main").classList.remove("hidden");
 }
 
-// ---- Undo / Redo ----
-// 選択を変える操作(ブックマークを押す・すべて選択/解除・一覧の ×)を1回ずつ記録する。
-// 記録するのは操作前の選択の写し。名前の入力欄の文字は対象外(入力欄そのものの Undo に任せる)。
-
 const HISTORY_LIMIT = 200;
 
 function snapshot() {
@@ -424,8 +389,6 @@ function restore(state) {
   editing.order = state.order;
 }
 
-// order を選択中の項目とそろえる。外れたものを抜き、新しく選ばれたものを末尾に足す
-// (まとめて選んだときはブックマークの並び順、そのあとにブックマークにない項目)
 function normalizeOrder() {
   const wanted = [
     ...tree.filter((e) => e.kind === "bookmark" && editing.selected.has(e.id)).map((e) => e.id),
@@ -437,7 +400,6 @@ function normalizeOrder() {
   editing.order = [...kept, ...wanted.filter((k) => !keptSet.has(k))];
 }
 
-// 選択や並びを変える操作はすべてここを通す
 function changeSelection(apply) {
   const before = snapshot();
   apply();
@@ -469,7 +431,6 @@ function redo() {
 $("undo").addEventListener("click", undo);
 $("redo").addEventListener("click", redo);
 
-// ⌘Z / ⇧⌘Z(Windows などは Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y)。文字入力欄にいる間はそちらの Undo を優先する
 document.addEventListener("keydown", (ev) => {
   if (!editing || !(ev.metaKey || ev.ctrlKey) || ev.altKey) return;
   if (ev.target.closest("input, textarea")) return;
@@ -480,10 +441,6 @@ document.addEventListener("keydown", (ev) => {
   ev.preventDefault();
 });
 
-// ---- 部品 ----
-
-// ブラウザがキャッシュしているファビコン(ブックマークバーと同じもの)。favicon 権限が要る。
-// 一度も開いたことのないサイトは既定の地球儀アイコンになる。高解像度の画面向けに 32px を 16px で表示する。
 function favicon(url) {
   const img = document.createElement("img");
   img.className = "favicon";
@@ -506,7 +463,6 @@ function span(className, text) {
   return s;
 }
 
-// 押すと選択/解除が切り替わるボタン。選択中は枠とハイライトで示す(チェックボックスは使わない)
 function pickButton(className, kind, id, onClick) {
   const b = document.createElement("button");
   b.type = "button";
@@ -521,7 +477,6 @@ function toggleBookmark(id) {
   changeSelection(() => (editing.selected.has(id) ? editing.selected.delete(id) : editing.selected.add(id)));
 }
 
-// まとめて選択する。全部選択済みなら全部解除する
 function toggleAll(ids) {
   changeSelection(() => {
     const all = ids.length > 0 && ids.every((id) => editing.selected.has(id));
@@ -529,13 +484,8 @@ function toggleAll(ids) {
   });
 }
 
-// ブックマークバー: ブラウザ上部のブックマークバーをそのまま再現する。
-// ブックマーク バー(id "1")の中身を横に並べ、ほかの最上位フォルダ(その他のブックマーク等)は右端に置く。
-// 表示はブラウザと同じくファビコンとサイト名だけで、URL はマウスを乗せたときのツールチップに出す。
-// ブックマークは押すと選択/解除。フォルダは押すとドロップダウンのメニューを開き、サブフォルダは右にサブメニューを出す。
-// 入りきらない分はブラウザと同じく右端の「»」にしまい、押すとフォルダと同じメニューで出す。
-const OVERFLOW = "overflow"; // 「»」のメニューの folderId の代わり
-let overflowEntries = []; // 「»」にしまったもの(バーの並び順)
+const OVERFLOW = "overflow";
+let overflowEntries = [];
 
 function renderBar() {
   closeMenus(0);
@@ -562,7 +512,6 @@ function renderBar() {
   barObserver.observe(bar);
 }
 
-// 幅が変わるたびに、バーに収まる分だけ出す。収まらないものから後ろは全部「»」へ(ブラウザと同じく途中を飛ばさない)
 const barObserver = new ResizeObserver(() => layoutBar());
 
 function layoutBar() {
@@ -573,7 +522,7 @@ function layoutBar() {
   for (const c of chips) c.hidden = false;
   more.hidden = true;
   if (items.scrollWidth > items.clientWidth) {
-    more.hidden = false; // 「»」の分だけ狭くなってから測り直す
+    more.hidden = false;
     const limit = items.getBoundingClientRect().right;
     const first = chips.findIndex((c) => c.getBoundingClientRect().right > limit);
     for (const c of chips.slice(first)) c.hidden = true;
@@ -582,7 +531,6 @@ function layoutBar() {
   const hidden = chips.flatMap((c, i) => (c.hidden ? [entries[i]] : []));
   const changed = hidden.length !== overflowEntries.length || hidden.some((e, i) => e !== overflowEntries[i]);
   overflowEntries = hidden;
-  // 開いている「»」のメニューは、中身が変わったら閉じる
   if (!changed) return;
   if (openMenus[0]?.folderId === OVERFLOW) closeMenus(0);
   if (editing) syncSelection();
@@ -592,13 +540,11 @@ function barItem(e) {
   if (e.kind === "folder") return folderMenuButton(e, "bm-chip folder", 0);
   const b = pickButton("bm-chip", "bookmark", e.id, () => toggleBookmark(e.id));
   b.title = e.title ? `${e.title}\n${e.url}` : e.url;
-  // タイトルが空のブックマークは、ブラウザと同じくファビコンだけ
   b.append(favicon(e.url));
   if (e.title) b.append(span("title", e.title));
   return b;
 }
 
-// フォルダのボタン(バーの上とメニューの中で共通)。level はこのボタンが開くメニューの階層
 function folderMenuButton(e, className, level) {
   const b = document.createElement("button");
   b.type = "button";
@@ -612,19 +558,14 @@ function folderMenuButton(e, className, level) {
   return b;
 }
 
-// 押すとメニューを開くボタンの動き(フォルダと「»」で共通)
 function menuOpener(b, folderId, level) {
   const open = () => openMenu(folderId, b, level);
   let hoveredOpenAt = 0;
   b.addEventListener("click", () => {
-    // バーのフォルダは押すたびに開閉する。メニューの中のフォルダは開くだけ。
-    // ただし乗せただけで開いた直後のクリックでは閉じない(開いたものを押した瞬間に閉じてしまうため)
     const justHovered = Date.now() - hoveredOpenAt < 600;
     if (level === 0 && openMenus[0]?.folderId === folderId && !justHovered) closeMenus(0);
     else open();
   });
-  // ブラウザと同じく、メニューの中ではマウスを乗せただけでサブメニューを開く。
-  // バーの上でも、どれかのメニューを開いている間は乗せるだけで切り替える
   b.addEventListener("mouseenter", () => {
     if (level > 0 || (openMenus.length && openMenus[0].folderId !== folderId)) {
       open();
@@ -633,7 +574,7 @@ function menuOpener(b, folderId, level) {
   });
 }
 
-let openMenus = []; // [{ folderId, el }] 階層の浅い順
+let openMenus = [];
 
 function closeMenus(fromLevel) {
   for (const m of openMenus.splice(fromLevel)) m.el.remove();
@@ -658,12 +599,10 @@ function openMenu(folderId, anchor, level) {
       const b = pickButton("menu-item", "bookmark", e.id, () => toggleBookmark(e.id));
       b.title = e.url;
       b.append(favicon(e.url), span("title", e.title || e.url));
-      // ブックマークに乗ったら、それより深いサブメニューは閉じる(ブラウザと同じ)
       b.addEventListener("mouseenter", () => closeMenus(level + 1));
       menu.append(b);
     }
   }
-  // 「»」はフォルダではないので「すべて選択」を付けない
   const ids = descendantsOf.get(folderId) ?? [];
   if (ids.length) {
     menu.append(Object.assign(document.createElement("hr"), { className: "menu-sep" }));
@@ -680,20 +619,15 @@ function openMenu(folderId, anchor, level) {
   $("menus").append(menu);
   openMenus.push({ folderId, el: menu, anchor });
 
-  // バーのフォルダは真下に、サブメニューは親メニューの右に出す。横にはみ出すなら反対側へ。
-  // 縦はブラウザと同じく常にバーより下に出し、収まらない分はメニューの中をスクロールさせる
-  // (上にずらすとバーに重なって、ほかのフォルダを押せなくなる)。
   const a = anchor.getBoundingClientRect();
   const w = menu.offsetWidth;
   let left, top;
   if (level === 0) {
     left = Math.min(a.left, innerWidth - w - 8);
-    // ボタンではなくバーの下端から出す
     top = anchor.closest(".bmbar").getBoundingClientRect().bottom + 2;
   } else {
     const parent = openMenus[level - 1].el.getBoundingClientRect();
     left = parent.right + w > innerWidth - 8 ? parent.left - w : parent.right - 2;
-    // サブメニューは下に収まらなければ持ち上げるが、バーのすぐ下(最初のメニューの上端)より上には出さない
     const floor = parseFloat(openMenus[0].el.style.top);
     top = Math.max(floor, Math.min(a.top - 5, innerHeight - menu.offsetHeight - 8));
   }
@@ -703,7 +637,6 @@ function openMenu(folderId, anchor, level) {
   syncSelection();
 }
 
-// メニューの外を押す・Esc・スクロールで閉じる(メニューは position: fixed なので、スクロールするとずれる)
 document.addEventListener("mousedown", (ev) => {
   if (openMenus.length && !ev.target.closest(".bm-menu, .bm-chip.folder, .bmbar-more")) closeMenus(0);
 });
@@ -713,10 +646,6 @@ document.addEventListener("keydown", (ev) => {
 window.addEventListener("scroll", () => closeMenus(0));
 window.addEventListener("resize", () => closeMenus(0));
 
-// 選択状態を見た目に反映する。描き直すとフォーカスやスクロールが飛ぶので、今ある要素のクラスだけを書き換える。
-//   ブックマーク: 選択中は .selected(枠とハイライト)
-//   バーとメニューのフォルダ: 中(サブフォルダを含む)に選択があれば .has-selected。「»」はしまったものの中に選択があれば
-//   メニューの「すべて選択」: 全部選択済みなら「すべて解除」に変える
 function syncSelection() {
   const mark = (el, selected) => {
     el.classList.toggle("selected", selected);
@@ -743,7 +672,6 @@ function syncSelection() {
 }
 
 function selectedItems() {
-  // order の並び(= 開く順)。同じ URL は1つにまとめる
   const items = editing.order.map((key) => {
     if (key.startsWith("missing:")) {
       const { url, title } = editing.missing[Number(key.slice(8))];
@@ -764,7 +692,6 @@ function updateEditorState() {
 
 const REMOVE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
 
-// 選択中のブックマークの一覧(保存したときにセットに入るもの、開く順)。× で選択を外せる
 function renderSelectedList(items) {
   $("selectedHeading").textContent = `${items.length} 件を選択中`;
   $("selectedEmpty").classList.toggle("hidden", items.length > 0);
@@ -787,7 +714,6 @@ function renderSelectedList(items) {
   );
 }
 
-// 選択中の一覧はハンドルをドラッグして並べ替える(= 開く順)。Undo で戻せる
 enableDragReorder($("selectedList"), (keys) => changeSelection(() => (editing.order = keys)));
 
 $("setName").addEventListener("input", updateEditorState);
@@ -809,7 +735,6 @@ $("save").addEventListener("click", async () => {
   await renderMain();
 });
 
-// ブックマークやキーをほかのタブで変えて戻ってきたときに反映する(編集中は選択が崩れるので触らない)
 window.addEventListener("focus", async () => {
   if (editing) return;
   await load();

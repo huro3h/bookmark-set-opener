@@ -1,7 +1,6 @@
 import { loadSets } from "./sets.js";
 import { getSettings } from "./settings.js";
 
-// これ以上のタブを一度に開くときは、もう一度押してもらう(Chrome の「すべて開く」も確認を挟む)
 const CONFIRM_THRESHOLD = 20;
 
 const listEl = document.getElementById("setList");
@@ -9,7 +8,7 @@ const hintEl = document.getElementById("setHint");
 const statusEl = document.getElementById("status");
 
 let sets = [];
-let keyOf = new Map(); // セットの id -> 割り当てたショートカットキー(キー未設定のスロットは含めない)
+let keyOf = new Map();
 
 const SET_SVG = `<svg class="row-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
   <path d="M4 8.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2V21l-5.5-3.6L4 21z M8.5 2.5H18a2 2 0 0 1 2 2V17"
@@ -54,7 +53,6 @@ function rowElement(set) {
 
 function render() {
   listEl.replaceChildren(...sets.map(rowElement));
-  // セットが1つもないときは作り方の案内を出す
   hintEl.classList.toggle("hidden", sets.length > 0);
 }
 
@@ -93,7 +91,6 @@ document.getElementById("createSet").addEventListener("click", openSettings);
 async function load() {
   let slots, commands;
   [sets, { slots }, commands] = await Promise.all([loadSets(), getSettings(), chrome.commands.getAll()]);
-  // コマンド名は "01_open_slot" 〜 "07_open_slot"。キー未設定なら shortcut は空文字
   const shortcutOf = new Map(commands.map((c) => [c.name, c.shortcut]));
   keyOf = new Map(
     slots.flatMap((t, i) => {

@@ -12,7 +12,7 @@
   --warn-bg: #fef7e0;
   --warn-fg: #8a5a00;
   --error: #d93025;
-  --dup: #0fa3b1; /* smart-keysmith のアイコンと同じ青緑 */
+  --dup: #0fa3b1;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -81,8 +81,6 @@ section > h2:first-child {
   display: none !important;
 }
 
-/* ---- ボタン ---- */
-
 .button {
   padding: 6px 14px;
   font: inherit;
@@ -109,7 +107,6 @@ section > h2:first-child {
   opacity: 0.4;
 }
 
-/* 枠付きのアイコンボタン。ホバーで塗りつぶす(simple_memo と同じ) */
 .icon-btn {
   display: inline-flex;
   flex: 0 0 auto;
@@ -178,7 +175,6 @@ section > h2:first-child {
   flex: 1 1 auto;
 }
 
-/* エクスポート先: フォルダ名 / ファイル名の欄 / フォルダを変更 */
 .export-target {
   display: flex;
   flex-wrap: wrap;
@@ -209,8 +205,6 @@ section > h2:first-child {
   color: var(--error);
 }
 
-/* ---- セット一覧 ---- */
-
 .sets {
   margin: 0 0 12px;
   padding: 0;
@@ -225,15 +219,12 @@ section > h2:first-child {
   border-bottom: 1px solid var(--border);
 }
 
-/* 名前を押せるようにしたので、誤ってドラッグのハンドルを掴まないよう少し離す */
 .set-text {
   flex: 1 1 auto;
   min-width: 0;
   margin-left: 4px;
 }
 
-/* 押すと入力欄に変わる。入力欄と同じ余白・枠の太さにして、切り替えても行の高さと文字の位置が動かないようにする。
-   件数の行は名前の文字にそろえて同じだけ字下げする */
 .set-name {
   display: block;
   max-width: 100%;
@@ -254,7 +245,6 @@ section > h2:first-child {
   background: var(--hover);
 }
 
-/* .input より後ろに書いていないので、詳しく指定して余白を勝たせる */
 .input.set-name-input {
   display: block;
   padding: 1px 6px;
@@ -282,7 +272,6 @@ section > h2:first-child {
   cursor: pointer;
 }
 
-/* 並べ替えのハンドル(smart-keysmith と同じ)。ハンドルだけを draggable にしているので、行の中のボタンは普段どおり押せる */
 .drag-handle {
   flex: 0 0 auto;
   padding: 2px 4px;
@@ -302,13 +291,11 @@ section > h2:first-child {
   cursor: grabbing;
 }
 
-/* 掴んでいる行。行そのものは離すまで動かさない */
 li.dragging,
 li.dragging:hover {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-/* 離したときに入る位置。行の境目に重ねる */
 .sets,
 .selected-list {
   position: relative;
@@ -324,8 +311,6 @@ li.dragging:hover {
   background: var(--accent);
   pointer-events: none;
 }
-
-/* ---- スロット ---- */
 
 .slots {
   width: 100%;
@@ -372,15 +357,11 @@ select.missing {
   white-space: nowrap;
 }
 
-/* ---- セットの編集 ---- */
-
-/* ブックマークバーを再現するので、編集画面はブラウザの横幅いっぱいに広げる。名前の欄は長くなりすぎないよう元の幅 */
 #editor {
   max-width: none;
   padding: 32px 24px;
 }
 
-/* 見出しの右に名前の欄を並べる */
 .editor-head {
   display: flex;
   flex-wrap: wrap;
@@ -393,7 +374,6 @@ select.missing {
   margin: 0;
 }
 
-/* Undo / Redo・キャンセル・保存は同じ行の右端に寄せる */
 .editor-actions {
   display: flex;
   align-items: center;
@@ -405,7 +385,6 @@ select.missing {
   margin-left: 8px;
 }
 
-/* 見出しの行の部品(名前の欄・Undo/Redo・キャンセル・保存)は高さをそろえる */
 .editor-actions > button,
 .name-field .input {
   height: 34px;
@@ -432,8 +411,6 @@ select.missing {
   margin-top: 16px;
 }
 
-/* ---- 共通 ---- */
-
 .title {
   min-width: 0;
   overflow: hidden;
@@ -459,8 +436,6 @@ select.missing {
   color: var(--muted);
 }
 
-/* ---- ブックマークバー(ブラウザのバーの再現) ---- */
-
 .bmbar {
   display: flex;
   align-items: flex-start;
@@ -471,7 +446,6 @@ select.missing {
   border-radius: 8px;
 }
 
-/* 1行に並べ、入りきらない分は options.js が隠して「»」にしまう */
 .bmbar-items {
   display: flex;
   flex: 1 1 auto;
@@ -496,7 +470,6 @@ select.missing {
   font-size: 15px;
 }
 
-/* その他のブックマーク等は右端(ブラウザと同じ) */
 .bmbar-rest {
   display: flex;
   flex: 0 0 auto;
@@ -547,7 +520,6 @@ select.missing {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-/* 中に選択中のブックマークがあるフォルダ */
 .bm-chip.has-selected,
 .menu-item.has-selected {
   border-color: var(--accent);
@@ -558,7 +530,6 @@ select.missing {
   color: var(--accent);
 }
 
-/* ドロップダウンのメニュー。サブメニューも同じ見た目 */
 .bm-menu {
   position: fixed;
   z-index: 10;
@@ -606,8 +577,6 @@ select.missing {
 .menu-item.select-all {
   color: var(--accent);
 }
-
-/* ---- 選択中のブックマーク ---- */
 
 .selected-section {
   margin-top: 28px;
@@ -666,7 +635,6 @@ select.missing {
   cursor: default;
 }
 
-/* Undo / Redo。隣のキャンセル・保存と高さをそろえる。押せないときは薄く */
 .icon-btn.history {
   min-width: 34px;
   color: var(--muted);
@@ -684,8 +652,6 @@ select.missing {
   opacity: 0.4;
 }
 
-
-/* ---- トースト(smart-reload と同じ見た目に「元に戻す」ボタンを足したもの) ---- */
 
 .toast {
   position: fixed;

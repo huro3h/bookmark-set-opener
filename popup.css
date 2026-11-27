@@ -66,7 +66,6 @@ body {
   outline: none;
 }
 
-/* 中身が空のセット(インポートしたもの等) */
 .row:disabled {
   color: var(--muted);
   cursor: default;
@@ -116,7 +115,6 @@ body {
   text-align: right;
 }
 
-/* 名前は控えめに。主役はセットの一覧 */
 .head {
   display: flex;
   align-items: center;
